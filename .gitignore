@@ -1,0 +1,13 @@
+.DS_Store
+.worktrees/
+.superpowers/
+node_modules/
+.expo/
+coverage/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+mobile/ios/
+mobile/android/
