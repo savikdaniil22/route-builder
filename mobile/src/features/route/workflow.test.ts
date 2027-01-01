@@ -1,0 +1,30 @@
+import { createDraftStore } from './state/draftStore';
+import { createSubmissionCoordinator } from './state/submissionCoordinator';
+import { createDraftRepository } from '../../data/storage/draftRepository';
+import type { RoutePayload } from '../../domain/models';
+import { createStopsQuery } from '../stops/state/stopsQuery';
+
+test('restored draft retains choices through removal, submit and restart', async () => {
+ let saved: string | null = null;
+ const storage = { getItem: async () => saved, setItem: async (_key: string, value: string) => { saved = value; }, removeItem: async () => { saved = null; } };
+ const repository = createDraftRepository(storage); const first = createDraftStore(repository); await first.hydrate();
+ await first.dispatch({ type: 'setMode', mode: 'multi' });
+ const a = { id: 'a', name: 'Roma Pizza — Central Bus Station branch, 6th floor, next to the north elevator', address: 'Street', phone: '1', packagesMax: 5 };
+ const b = { id: 'b', name: 'B', address: 'Road', phone: '2', packagesMax: 4 };
+ await first.dispatch({ type: 'select', stop: a }); await first.dispatch({ type: 'select', stop: b });
+ await first.dispatch({ type: 'setPackages', id: 'a', packages: 2 });
+ const text = 'a'.repeat(198) + '😀';
+ await first.dispatch({ type: 'setInstructions', id: 'a', text }); await first.dispatch({ type: 'setInstructions', id: 'b', text: 'Door' });
+ const restored = createDraftStore(repository); await restored.hydrate(); expect(restored.snapshot().draft.stops[0].instructions).toBe(text);
+ const query = createStopsQuery({ listAll: async (q) => q === 'Roma' ? [a] : [], get: async () => a });
+ let found = false;
+ const result = new Promise<void>((resolve) => { query.subscribe((state) => { if (!state.loading && state.dataQuery === 'Roma') { found = state.items[0]?.id === 'a'; resolve(); } }); });
+ query.search('Roma'); await result; expect(found).toBe(true); expect(restored.snapshot().draft.stops).toHaveLength(2); query.dispose();
+ await restored.dispatch({ type: 'remove', id: 'b' });
+ const create = jest.fn(async (payload: RoutePayload) => ({ id: 'rt_2000', status: 'draft' as const, stops: payload.stops }));
+ await createSubmissionCoordinator({ store: restored, routesRepository: { create } }).submit();
+ expect(create).toHaveBeenCalledWith({ stops: [{ stop_id: 'a', packages: 2, instructions: text }] });
+ const reloaded = createDraftStore(repository); await reloaded.hydrate();
+ expect(reloaded.snapshot().draft.submission).toEqual({ status: 'created', routeId: 'rt_2000' });
+ await createSubmissionCoordinator({ store: reloaded, routesRepository: { create } }).submit(); expect(create).toHaveBeenCalledTimes(1);
+});

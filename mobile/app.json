@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Route Builder",
+    "slug": "route-builder",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "route-builder",
+    "platforms": ["ios"],
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.routebuilder.mobile"
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "backgroundColor": "#F7FAFB" }]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,0 +1,2 @@
+import { Pressable, Text, View } from 'react-native';
+export function AlphabetIndex({titles,onSelect}:{titles:string[];onSelect:(index:number)=>void}){return <View accessibilityLabel="Alphabet index" style={{justifyContent:'center'}}>{titles.map((title,index)=><Pressable key={title} accessibilityLabel={`Go to ${title}`} onPress={()=>onSelect(index)} style={{paddingHorizontal:6,paddingVertical:2}}><Text style={{fontSize:11,color:'#0D6E76'}}>{title}</Text></Pressable>)}</View>;}
